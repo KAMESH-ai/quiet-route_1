@@ -88,23 +88,25 @@ CREATE POLICY "Allow public insert on user_reports"
 
 ### 3. Seed Demo Data
 
-Run this SQL to add sample hotspots for the VIT Vellore campus demo area:
+Run this SQL to add sample hotspots for Chennai:
 
 ```sql
 INSERT INTO stress_hotspots (name, category, severity, lat, lng, radius_m) VALUES
-  ('Main Gate Traffic', 'noise', 4, 12.9690, 79.1555, 80),
-  ('Central Library Construction', 'construction', 5, 12.9720, 79.1590, 100),
-  ('Tech Park Renovation', 'construction', 4, 12.9735, 79.1610, 75),
-  ('SMV Building Works', 'construction', 4, 12.9705, 79.1570, 60),
-  ('Cafeteria Rush Hour', 'noise', 3, 12.9710, 79.1580, 50),
-  ('Sports Complex', 'noise', 3, 12.9750, 79.1620, 90),
-  ('Generator Area', 'noise', 4, 12.9700, 79.1540, 40),
-  ('Parking Lot (Unlit)', 'lighting', 5, 12.9680, 79.1530, 70),
-  ('Back Road (Dim)', 'lighting', 4, 12.9760, 79.1580, 80),
-  ('Isolated Path', 'crime', 4, 12.9770, 79.1550, 50),
-  ('Night Market Area', 'crime', 3, 12.9695, 79.1620, 60),
-  ('Event Ground (Crowded)', 'other', 3, 12.9725, 79.1600, 120),
-  ('Bus Stand Chaos', 'noise', 4, 12.9665, 79.1570, 55);
+  ('Chennai Central Station', 'noise', 5, 13.0827, 80.2755, 200),
+  ('T Nagar Shopping Area', 'noise', 4, 13.0418, 80.2341, 300),
+  ('Koyambedu Bus Terminal', 'noise', 5, 13.0694, 80.1948, 250),
+  ('Anna Salai Traffic', 'noise', 4, 13.0600, 80.2500, 150),
+  ('Marina Beach Crowds', 'noise', 3, 13.0500, 80.2824, 400),
+  ('Guindy Industrial Area', 'construction', 4, 13.0067, 80.2206, 300),
+  ('OMR Tech Park Construction', 'construction', 4, 12.9500, 80.2400, 200),
+  ('Metro Construction Nungambakkam', 'construction', 5, 13.0600, 80.2400, 150),
+  ('Perungudi Signal Junction', 'construction', 4, 12.9600, 80.2450, 100),
+  ('Besant Nagar Beach Road (Dim)', 'lighting', 4, 13.0000, 80.2700, 200),
+  ('Adyar Underpass', 'lighting', 5, 13.0060, 80.2570, 100),
+  ('Velachery Back Roads', 'lighting', 4, 12.9800, 80.2200, 250),
+  ('Parrys Corner', 'crime', 4, 13.0900, 80.2880, 150),
+  ('Egmore Station Area (Night)', 'crime', 4, 13.0785, 80.2604, 200),
+  ('Tambaram Railway Crossing', 'other', 4, 12.9250, 80.1270, 150);
 ```
 
 ### 4. Get API Keys
@@ -191,8 +193,9 @@ If you update environment variables in Vercel after the initial deploy, you **mu
 
 ## Demo Area
 
-The app is configured for **VIT Vellore Campus** as a demo area:
-- Bounding Box: `[79.145, 12.965, 79.170, 12.985]`
+The app is configured for **Chennai** metropolitan area:
+- Bounding Box: `[80.05, 12.85, 80.35, 13.25]`
+- Covers major areas: T Nagar, Anna Nagar, Adyar, Velachery, OMR, ECR, etc.
 - Routes outside this area will show a friendly error message
 
 To change the demo area, edit `lib/env.ts`:

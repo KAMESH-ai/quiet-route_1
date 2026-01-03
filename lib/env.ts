@@ -33,16 +33,16 @@ export function getClientEnv() {
     };
 }
 
-// Demo bounding box configuration (VIT Vellore campus area)
+// Demo bounding box configuration (Tamil Nadu & Puducherry)
 export const DEMO_CONFIG = {
     // Bounding box: [minLng, minLat, maxLng, maxLat]
-    BBOX: [79.1450, 12.9650, 79.1700, 12.9850] as [number, number, number, number],
-    // Map center
-    CENTER: { lat: 12.9716, lng: 79.1589 },
+    BBOX: [76.0, 8.0, 80.5, 13.6] as [number, number, number, number],
+    // Map center (Tamil Nadu center)
+    CENTER: { lat: 10.8, lng: 78.7 },
     // Default zoom level
-    ZOOM: 16,
+    ZOOM: 7,
     // Demo area name
-    AREA_NAME: 'VIT Vellore Campus',
+    AREA_NAME: 'Tamil Nadu & Puducherry',
 };
 
 // Check if coordinates are within demo bbox

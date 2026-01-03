@@ -82,7 +82,7 @@ export default function Home() {
             {/* Footer */}
             <footer className="bg-gray-50 border-t border-gray-200 py-8">
                 <div className="max-w-6xl mx-auto px-4 text-center text-gray-500 text-sm">
-                    <p>Built for hackathons with 💙 • Demo area: VIT Vellore Campus</p>
+                    <p>Built for hackathons with 💙 • Covers Tamil Nadu & Puducherry</p>
                 </div>
             </footer>
         </main>

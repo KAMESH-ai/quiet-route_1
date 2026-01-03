@@ -39,6 +39,23 @@ export async function POST(request: NextRequest) {
 
         const supabase = createServerSupabaseClient();
 
+        // If Supabase is not configured, return success but don't save
+        if (!supabase) {
+            return NextResponse.json({
+                success: true,
+                report: {
+                    id: 'demo-' + Date.now(),
+                    category,
+                    severity,
+                    note,
+                    lat,
+                    lng,
+                    created_at: new Date().toISOString(),
+                },
+                message: 'Demo mode - report not saved to database'
+            });
+        }
+
         const { data, error } = await supabase
             .from('user_reports')
             .insert({

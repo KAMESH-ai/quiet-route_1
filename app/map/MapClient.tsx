@@ -268,19 +268,6 @@ export default function MapClient() {
                 <MapBoundsSetter />
                 <MapClickHandler onClick={handleMapClick} clickMode={clickMode} />
 
-                {/* Demo area boundary */}
-                <Circle
-                    center={[DEMO_CONFIG.CENTER.lat, DEMO_CONFIG.CENTER.lng]}
-                    radius={1000}
-                    pathOptions={{
-                        color: '#3B82F6',
-                        fillColor: '#3B82F6',
-                        fillOpacity: 0.05,
-                        weight: 2,
-                        dashArray: '5, 10',
-                    }}
-                />
-
                 {/* Hotspots */}
                 {hotspots.map((hotspot) => (
                     <Circle

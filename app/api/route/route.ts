@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { generateRouteCandidates } from '@/lib/routing/ors';
 import { calculateRouteStress, RouteStressResult } from '@/lib/routing/stress';
-import { createCorridorBBox, isWithinDemoBbox } from '@/lib/env';
+import { createCorridorBBox } from '@/lib/routing/geo';
+import { isWithinDemoBbox } from '@/lib/env';
 import { StressHotspot } from '@/lib/supabase/client';
 
 interface RouteInput {
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
                 {
                     error: 'Location outside demo area',
-                    message: 'Start and end points must be within the demo area (VIT Vellore Campus). Please select points within the highlighted region.'
+                    message: 'Start and end points must be within Tamil Nadu & Puducherry. Please select points within the region.'
                 },
                 { status: 400 }
             );
@@ -58,42 +59,47 @@ export async function POST(request: NextRequest) {
         const supabase = createServerSupabaseClient();
         const bbox = createCorridorBBox(start, end, 0.01);
 
-        const { data: hotspots, error: hotspotError } = await supabase
-            .from('stress_hotspots')
-            .select('*')
-            .gte('lat', bbox.minLat)
-            .lte('lat', bbox.maxLat)
-            .gte('lng', bbox.minLng)
-            .lte('lng', bbox.maxLng);
+        let allHotspots: StressHotspot[] = [];
 
-        if (hotspotError) {
-            console.error('Error fetching hotspots:', hotspotError);
-        }
+        // Only query Supabase if it's configured
+        if (supabase) {
+            const { data: hotspots, error: hotspotError } = await supabase
+                .from('stress_hotspots')
+                .select('*')
+                .gte('lat', bbox.minLat)
+                .lte('lat', bbox.maxLat)
+                .gte('lng', bbox.minLng)
+                .lte('lng', bbox.maxLng);
 
-        const allHotspots: StressHotspot[] = hotspots || [];
+            if (hotspotError) {
+                console.error('Error fetching hotspots:', hotspotError);
+            }
 
-        // Also fetch user reports and treat them as hotspots
-        const { data: reports } = await supabase
-            .from('user_reports')
-            .select('*')
-            .gte('lat', bbox.minLat)
-            .lte('lat', bbox.maxLat)
-            .gte('lng', bbox.minLng)
-            .lte('lng', bbox.maxLng);
+            allHotspots = hotspots || [];
 
-        if (reports) {
-            for (const report of reports) {
-                allHotspots.push({
-                    id: report.id,
-                    name: `User Report: ${report.category}`,
-                    category: report.category,
-                    severity: report.severity,
-                    lat: report.lat,
-                    lng: report.lng,
-                    radius_m: 50, // Default radius for user reports
-                    source: 'user',
-                    created_at: report.created_at,
-                });
+            // Also fetch user reports and treat them as hotspots
+            const { data: reports } = await supabase
+                .from('user_reports')
+                .select('*')
+                .gte('lat', bbox.minLat)
+                .lte('lat', bbox.maxLat)
+                .gte('lng', bbox.minLng)
+                .lte('lng', bbox.maxLng);
+
+            if (reports) {
+                for (const report of reports) {
+                    allHotspots.push({
+                        id: report.id,
+                        name: `User Report: ${report.category}`,
+                        category: report.category,
+                        severity: report.severity,
+                        lat: report.lat,
+                        lng: report.lng,
+                        radius_m: 50, // Default radius for user reports
+                        source: 'user',
+                        created_at: report.created_at,
+                    });
+                }
             }
         }
 

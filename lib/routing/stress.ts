@@ -15,20 +15,51 @@ export interface RouteStressResult {
     stats: StressStats;
 }
 
-// Known main road corridors for the demo area (VIT Vellore)
-// These are simplified polylines representing high-traffic roads
+// Known main road corridors for Tamil Nadu
+// These are simplified polylines representing major highways
 const MAIN_ROAD_CORRIDORS: LatLng[][] = [
-    // Main entrance road
+    // NH44 - Chennai to Bangalore via Vellore
     [
-        { lat: 12.9690, lng: 79.1550 },
-        { lat: 12.9716, lng: 79.1589 },
-        { lat: 12.9740, lng: 79.1620 },
+        { lat: 13.0827, lng: 80.2707 },
+        { lat: 12.9165, lng: 79.1325 }, // Vellore
+        { lat: 12.8438, lng: 78.7047 }, // Krishnagiri
     ],
-    // Ring road section
+    // NH45 - Chennai to Trichy
     [
-        { lat: 12.9700, lng: 79.1500 },
-        { lat: 12.9750, lng: 79.1550 },
-        { lat: 12.9780, lng: 79.1600 },
+        { lat: 13.0827, lng: 80.2707 },
+        { lat: 12.2253, lng: 79.0747 }, // Villupuram
+        { lat: 10.7905, lng: 78.7047 }, // Trichy
+    ],
+    // NH48 - Chennai to Coimbatore via Salem
+    [
+        { lat: 13.0827, lng: 80.2707 },
+        { lat: 11.6643, lng: 78.1460 }, // Salem
+        { lat: 11.0168, lng: 76.9558 }, // Coimbatore
+    ],
+    // NH7 - Madurai to Kanyakumari
+    [
+        { lat: 9.9252, lng: 78.1198 }, // Madurai
+        { lat: 8.7139, lng: 77.7567 }, // Tirunelveli
+        { lat: 8.0883, lng: 77.5385 }, // Kanyakumari
+    ],
+    // ECR - Chennai to Puducherry
+    [
+        { lat: 13.0200, lng: 80.2800 },
+        { lat: 12.5, lng: 80.0 },
+        { lat: 11.9416, lng: 79.8083 }, // Puducherry
+    ],
+    // Trichy to Madurai
+    [
+        { lat: 10.7905, lng: 78.7047 },
+        { lat: 10.3624, lng: 78.8261 }, // Dindigul
+        { lat: 9.9252, lng: 78.1198 }, // Madurai
+    ],
+    // Inner Ring Road
+    [
+        { lat: 13.0827, lng: 80.2100 },
+        { lat: 13.0600, lng: 80.2000 },
+        { lat: 13.0400, lng: 80.2100 },
+        { lat: 13.0300, lng: 80.2300 },
     ],
 ];
 

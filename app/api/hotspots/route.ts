@@ -8,6 +8,14 @@ export async function GET(request: NextRequest) {
 
         const supabase = createServerSupabaseClient();
 
+        // If Supabase is not configured, return empty array
+        if (!supabase) {
+            return NextResponse.json({
+                hotspots: [],
+                message: 'Supabase not configured - no hotspots available'
+            });
+        }
+
         let query = supabase.from('stress_hotspots').select('*');
 
         // If bbox provided, filter by it

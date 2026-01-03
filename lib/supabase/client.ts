@@ -1,10 +1,15 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { getClientEnv } from '../env';
 
 // Client-side Supabase client (uses anon key, respects RLS)
 const { SUPABASE_URL, SUPABASE_ANON_KEY } = getClientEnv();
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Only create client if valid URL is provided
+const isValidUrl = SUPABASE_URL && SUPABASE_URL.startsWith('http') && !SUPABASE_URL.includes('YOUR_');
+
+export const supabase: SupabaseClient | null = isValidUrl
+    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
 
 // Types for database tables
 export interface StressHotspot {
