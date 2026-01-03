@@ -93,16 +93,37 @@ function pointToSegmentDistance(p: LatLng, a: LatLng, b: LatLng): number {
     return haversineDistance(p, projection);
 }
 
+// Time-based stress multiplier based on hour of day
+function getTimeBasedStressMultiplier(hour?: number): number {
+    const currentHour = hour ?? new Date().getHours();
+
+    // Rush hours (8-10 AM, 5-8 PM) - higher traffic noise
+    if ((currentHour >= 8 && currentHour <= 10) || (currentHour >= 17 && currentHour <= 20)) {
+        return 1.5;
+    }
+    // School hours (7-9 AM, 2-4 PM) - school zone noise
+    if ((currentHour >= 7 && currentHour <= 9) || (currentHour >= 14 && currentHour <= 16)) {
+        return 1.3;
+    }
+    // Night time (10 PM - 6 AM) - quieter
+    if (currentHour >= 22 || currentHour <= 6) {
+        return 0.5;
+    }
+    // Normal daytime
+    return 1.0;
+}
+
 // Calculate road class heuristic stress (0-2 scale)
-function calculateRoadStress(point: LatLng): number {
+function calculateRoadStress(point: LatLng, timeMultiplier: number = 1.0): number {
     const distToMainRoad = distanceToMainRoads(point);
 
-    // If within 50m of main road: high stress (2)
-    // If within 100m: medium stress (1)
-    // Otherwise: low stress (0)
-    if (distToMainRoad < 50) return 2;
-    if (distToMainRoad < 100) return 1;
-    return 0;
+    // Base stress based on distance to main road
+    let baseStress = 0;
+    if (distToMainRoad < 50) baseStress = 2;
+    else if (distToMainRoad < 100) baseStress = 1;
+
+    // Apply time multiplier
+    return Math.min(2, baseStress * timeMultiplier);
 }
 
 // Calculate hotspot proximity stress (0-3 cap)
@@ -135,11 +156,15 @@ export function calculateRouteStress(
     geometry: GeoJSON.LineString,
     hotspots: StressHotspot[],
     distanceMeters: number,
-    sensitivity: number
+    sensitivity: number,
+    departureHour?: number
 ): RouteStressResult {
     // Extract and resample route points
     const points = extractCoordsFromGeoJSON(geometry);
     const sampledPoints = resamplePolyline(points, 25);
+
+    // Get time-based multiplier
+    const timeMultiplier = getTimeBasedStressMultiplier(departureHour);
 
     let totalStress = 0;
     let totalRoadStress = 0;
@@ -162,8 +187,8 @@ export function calculateRouteStress(
             });
         }
 
-        // Calculate road stress
-        const roadStress = calculateRoadStress(point);
+        // Calculate road stress with time multiplier
+        const roadStress = calculateRoadStress(point, timeMultiplier);
         totalRoadStress += roadStress;
 
         // Combined stress capped at 5

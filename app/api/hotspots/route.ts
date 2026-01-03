@@ -1,10 +1,58 @@
+/**
+ * Hotspots API
+ * 
+ * SECURITY FEATURES:
+ * - Rate limiting (60 requests/minute per IP)
+ * - Strict bbox validation with bounds checking
+ * - No sensitive data exposed
+ * 
+ * @see /lib/security for security utilities
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import {
+    withRateLimit,
+    RATE_LIMITS,
+    validateBBox,
+    getClientIP
+} from '@/lib/security';
 
 export async function GET(request: NextRequest) {
+    // -------------------------------------------------------------------------
+    // SECURITY: Rate limiting check
+    // -------------------------------------------------------------------------
+    const rateLimitResponse = withRateLimit(request, RATE_LIMITS.HOTSPOTS);
+    if (rateLimitResponse) {
+        return rateLimitResponse;
+    }
+
     try {
         const { searchParams } = new URL(request.url);
-        const bbox = searchParams.get('bbox');
+        const bboxParam = searchParams.get('bbox');
+
+        // ---------------------------------------------------------------------
+        // SECURITY: Validate bbox parameter if provided
+        // ---------------------------------------------------------------------
+        let validatedBbox: { minLng: number; minLat: number; maxLng: number; maxLat: number } | null = null;
+
+        if (bboxParam) {
+            const bboxValidation = validateBBox(bboxParam);
+            if (!bboxValidation.success) {
+                console.warn(
+                    `[VALIDATION] Hotspots bbox rejected from ${getClientIP(request)}:`,
+                    bboxValidation.errors
+                );
+                return NextResponse.json(
+                    {
+                        error: 'Invalid bbox parameter',
+                        message: 'Bounding box must be in format: minLng,minLat,maxLng,maxLat with valid coordinates'
+                    },
+                    { status: 400 }
+                );
+            }
+            validatedBbox = bboxValidation.data!;
+        }
 
         const supabase = createServerSupabaseClient();
 
@@ -12,60 +60,55 @@ export async function GET(request: NextRequest) {
         if (!supabase) {
             return NextResponse.json({
                 hotspots: [],
-                message: 'Supabase not configured - no hotspots available'
+                message: 'Database not configured - no hotspots available'
             });
         }
 
         let query = supabase.from('stress_hotspots').select('*');
 
-        // If bbox provided, filter by it
-        if (bbox) {
-            const [minLng, minLat, maxLng, maxLat] = bbox.split(',').map(Number);
-
-            if (!isNaN(minLng) && !isNaN(minLat) && !isNaN(maxLng) && !isNaN(maxLat)) {
-                query = query
-                    .gte('lat', minLat)
-                    .lte('lat', maxLat)
-                    .gte('lng', minLng)
-                    .lte('lng', maxLng);
-            }
+        // Apply validated bbox filter
+        if (validatedBbox) {
+            query = query
+                .gte('lat', validatedBbox.minLat)
+                .lte('lat', validatedBbox.maxLat)
+                .gte('lng', validatedBbox.minLng)
+                .lte('lng', validatedBbox.maxLng);
         }
 
         const { data: hotspots, error } = await query;
 
         if (error) {
-            console.error('Error fetching hotspots:', error);
+            console.error('[HOTSPOTS] Database query error:', error.message);
             return NextResponse.json(
-                { error: 'Failed to fetch hotspots' },
-                { status: 500 }
+                {
+                    error: 'Service unavailable',
+                    message: 'Unable to fetch hotspot data. Please try again later.'
+                },
+                { status: 503 }
             );
         }
 
         // Also fetch user reports
         let reportQuery = supabase.from('user_reports').select('*');
 
-        if (bbox) {
-            const [minLng, minLat, maxLng, maxLat] = bbox.split(',').map(Number);
-
-            if (!isNaN(minLng) && !isNaN(minLat) && !isNaN(maxLng) && !isNaN(maxLat)) {
-                reportQuery = reportQuery
-                    .gte('lat', minLat)
-                    .lte('lat', maxLat)
-                    .gte('lng', minLng)
-                    .lte('lng', maxLng);
-            }
+        if (validatedBbox) {
+            reportQuery = reportQuery
+                .gte('lat', validatedBbox.minLat)
+                .lte('lat', validatedBbox.maxLat)
+                .gte('lng', validatedBbox.minLng)
+                .lte('lng', validatedBbox.maxLng);
         }
 
         const { data: reports } = await reportQuery;
 
-        // Convert reports to hotspot format
+        // Convert reports to hotspot format (sanitize user data)
         const reportHotspots = (reports || []).map(report => ({
             id: report.id,
-            name: `User Report: ${report.category}`,
+            name: `User Report: ${String(report.category).substring(0, 50)}`,
             category: report.category,
-            severity: report.severity,
-            lat: report.lat,
-            lng: report.lng,
+            severity: Math.min(Math.max(Number(report.severity) || 1, 1), 5), // Clamp 1-5
+            lat: Number(report.lat),
+            lng: Number(report.lng),
             radius_m: 50,
             source: 'user',
             created_at: report.created_at,
@@ -76,9 +119,12 @@ export async function GET(request: NextRequest) {
         });
 
     } catch (error) {
-        console.error('Hotspots API error:', error);
+        console.error('[HOTSPOTS] Unexpected error:', error instanceof Error ? error.message : 'Unknown');
         return NextResponse.json(
-            { error: 'Internal server error' },
+            {
+                error: 'Internal server error',
+                message: 'An unexpected error occurred. Please try again.'
+            },
             { status: 500 }
         );
     }

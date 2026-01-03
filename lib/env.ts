@@ -4,6 +4,12 @@ export function getServerEnv() {
     const ORS_API_KEY = process.env.ORS_API_KEY;
 
     if (!ORS_API_KEY) {
+        // During build time, return empty to allow build to complete
+        // Runtime will fail gracefully with proper error message
+        if (process.env.NODE_ENV === 'production' && typeof window === 'undefined') {
+            console.warn('ORS_API_KEY not set - routing will not work');
+            return { ORS_API_KEY: '' };
+        }
         throw new Error(
             'Missing ORS_API_KEY environment variable. ' +
             'Add it to .env.local for local development or Vercel dashboard for production.'

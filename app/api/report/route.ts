@@ -1,41 +1,60 @@
+/**
+ * Report API
+ * 
+ * SECURITY FEATURES:
+ * - Rate limiting (10 requests/minute per IP) - prevents spam
+ * - Strict input validation with schema enforcement
+ * - Coordinate bounds checking
+ * - Input sanitization (XSS prevention)
+ * - Note length limiting
+ * 
+ * @see /lib/security for security utilities
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-
-interface ReportInput {
-    category: 'noise' | 'construction' | 'crime' | 'lighting' | 'other';
-    severity: number;
-    note?: string;
-    lat: number;
-    lng: number;
-}
+import {
+    withRateLimit,
+    RATE_LIMITS,
+    validateReportRequest,
+    createValidationErrorResponse,
+    getClientIP
+} from '@/lib/security';
 
 export async function POST(request: NextRequest) {
+    // -------------------------------------------------------------------------
+    // SECURITY: Rate limiting check (strict for report submissions)
+    // -------------------------------------------------------------------------
+    const rateLimitResponse = withRateLimit(request, RATE_LIMITS.REPORT);
+    if (rateLimitResponse) {
+        return rateLimitResponse;
+    }
+
     try {
-        const body: ReportInput = await request.json();
-        const { category, severity, note, lat, lng } = body;
-
-        // Validate inputs
-        const validCategories = ['noise', 'construction', 'crime', 'lighting', 'other'];
-        if (!validCategories.includes(category)) {
+        // ---------------------------------------------------------------------
+        // SECURITY: Parse and validate request body
+        // ---------------------------------------------------------------------
+        let body: unknown;
+        try {
+            body = await request.json();
+        } catch {
             return NextResponse.json(
-                { error: 'Invalid category' },
+                { error: 'Invalid JSON', message: 'Request body must be valid JSON' },
                 { status: 400 }
             );
         }
 
-        if (typeof severity !== 'number' || severity < 1 || severity > 5) {
-            return NextResponse.json(
-                { error: 'Severity must be between 1 and 5' },
-                { status: 400 }
+        // Strict schema validation with sanitization
+        const validation = validateReportRequest(body);
+        if (!validation.success) {
+            console.warn(
+                `[VALIDATION] Report rejected from ${getClientIP(request)}:`,
+                validation.errors
             );
+            return createValidationErrorResponse(validation.errors!);
         }
 
-        if (typeof lat !== 'number' || typeof lng !== 'number') {
-            return NextResponse.json(
-                { error: 'Invalid coordinates' },
-                { status: 400 }
-            );
-        }
+        const { category, severity, note, lat, lng } = validation.data!;
 
         const supabase = createServerSupabaseClient();
 
@@ -52,10 +71,13 @@ export async function POST(request: NextRequest) {
                     lng,
                     created_at: new Date().toISOString(),
                 },
-                message: 'Demo mode - report not saved to database'
+                message: 'Demo mode - report acknowledged but not persisted'
             });
         }
 
+        // ---------------------------------------------------------------------
+        // DATABASE: Insert validated and sanitized report
+        // ---------------------------------------------------------------------
         const { data, error } = await supabase
             .from('user_reports')
             .insert({
@@ -69,12 +91,18 @@ export async function POST(request: NextRequest) {
             .single();
 
         if (error) {
-            console.error('Error inserting report:', error);
+            console.error('[REPORT] Database insert error:', error.message);
             return NextResponse.json(
-                { error: 'Failed to save report' },
-                { status: 500 }
+                {
+                    error: 'Report submission failed',
+                    message: 'Unable to save your report. Please try again later.'
+                },
+                { status: 503 }
             );
         }
+
+        // Log successful submission (no PII)
+        console.log(`[REPORT] New ${category} report submitted at (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
 
         return NextResponse.json({
             success: true,
@@ -82,9 +110,12 @@ export async function POST(request: NextRequest) {
         });
 
     } catch (error) {
-        console.error('Report API error:', error);
+        console.error('[REPORT] Unexpected error:', error instanceof Error ? error.message : 'Unknown');
         return NextResponse.json(
-            { error: 'Internal server error' },
+            {
+                error: 'Internal server error',
+                message: 'An unexpected error occurred. Please try again.'
+            },
             { status: 500 }
         );
     }
